@@ -21,9 +21,9 @@
 	gap: 8px;
 }
 
-button.alp-btn,
-button.alp-play-btn,
-button.alp-section-badge {
+.alp-btn,
+.alp-play-btn,
+.alp-section-badge {
 	background: transparent;
 	color: var(--text-muted);
 	border: 1px solid var(--background-modifier-border);
@@ -35,9 +35,9 @@ button.alp-section-badge {
 	box-shadow: none;
 }
 
-button.alp-btn:hover,
-button.alp-play-btn:hover,
-button.alp-section-badge:hover {
+.alp-btn:hover,
+.alp-play-btn:hover,
+.alp-section-badge:hover {
 	background: var(--alp-button-hover, var(--background-modifier-hover));
 }
 
@@ -84,7 +84,7 @@ button.alp-section-badge:hover {
 	display: none;
 }
 
-button.alp-collapse-btn {
+.alp-collapse-btn {
 	flex-shrink: 0;
 	background: transparent;
 	border-color: transparent;

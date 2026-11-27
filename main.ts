@@ -434,28 +434,12 @@ class AudioControls {
 		root.addEventListener("focusin", () => {
 			AudioControls.active = this;
 		});
-		root.addEventListener("keydown", (e) => {
-			if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-			const target = e.target;
-			if (target instanceof HTMLElement &&
-				(target.isContentEditable || target.closest("input:not(.alp-seek), textarea, select"))) return;
-
-			if (e.key === " ") {
-				if (!e.repeat) this.playBtn.click();
-			} else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-				const delta = e.key === "ArrowLeft" ? -2 : 2;
-				const time = this.clampToDuration(this.audio.currentTime + delta);
-				const once = this.state.sections[this.onceSection];
-				if (once && !this.contains(once, time)) this.onceSection = -1;
-				this.seekTo(time);
-			} else {
-				return;
-			}
-			e.preventDefault();
-			e.stopPropagation();
-		});
-		root.addEventListener("pointerdown", () => {
+		root.addEventListener("pointerdown", (e) => {
 			AudioControls.active = this;
+			const target = e.target;
+			if (e.button === 0 && target instanceof Element && !target.closest("input, textarea, select, label")) {
+				root.focus({ preventScroll: true });
+			}
 		});
 		// In Live Preview the embed sits inside a draggable widget in the CodeMirror
 		// editor: a mouse drag on a slider would otherwise start dragging the whole
@@ -1105,6 +1089,21 @@ class AudioControls {
 		else this.audio.pause();
 	}
 
+	handleTransportKey(e: KeyboardEvent): boolean {
+		if (e.key === " " || e.code === "Space") {
+			if (!e.repeat) this.playBtn.click();
+			return true;
+		}
+		if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return false;
+
+		const delta = e.key === "ArrowLeft" ? -2 : 2;
+		const time = this.clampToDuration(this.audio.currentTime + delta);
+		const once = this.state.sections[this.onceSection];
+		if (once && !this.contains(once, time)) this.onceSection = -1;
+		this.seekTo(time);
+		return true;
+	}
+
 	toggleLoop() {
 		const loops = this.loopSections();
 		if (loops.length === 0) return;
@@ -1388,6 +1387,25 @@ export default class AudioLoopPlayerPlugin extends Plugin {
 		await this.loadSettings();
 		this.addSettingTab(new AudioLoopPlayerSettingTab(this.app, this));
 		this.registerCommands();
+		this.registerDomEvent(window, "keydown", (e) => {
+			if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			const target = e.target;
+			if (!(target instanceof HTMLElement)) return;
+			if (target.closest("input:not(.alp-seek), textarea, select, [role=dialog]")) return;
+
+			const player = AudioControls.active;
+			if (!player?.isConnected()) return;
+			const controls = target.closest(".alp-controls");
+			if (target.isContentEditable && !controls) return;
+			const readingView = target.closest(".markdown-reading-view");
+			if (controls ? !player.isInside(controls) : !readingView || !player.isInside(readingView)) return;
+			if (!controls && target.closest("button, a, [role=button]")) return;
+
+			if (player.handleTransportKey(e)) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+			}
+		}, true);
 		this.registerMarkdownCodeBlockProcessor("loops", (source, el, ctx) => this.renderLoopsBlock(source, el, ctx));
 
 		// Forget a note's applied selection once it is no longer open, so coming back

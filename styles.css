@@ -8,6 +8,9 @@
 	gap: 8px;
 	padding: 10px 12px;
 	background: var(--background-secondary);
+	color: var(--text-muted);
+	--alp-button-hover: color-mix(in srgb, var(--text-muted) 8%, transparent);
+	--alp-button-active: color-mix(in srgb, var(--text-muted) 14%, transparent);
 	border-radius: var(--radius-m);
 	max-width: 480px;
 }
@@ -18,11 +21,11 @@
 	gap: 8px;
 }
 
-.alp-btn,
-.alp-play-btn,
-.alp-section-badge {
-	background: var(--interactive-normal);
-	color: var(--text-normal);
+button.alp-btn,
+button.alp-play-btn,
+button.alp-section-badge {
+	background: transparent;
+	color: var(--text-muted);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-s);
 	padding: 4px 10px;
@@ -32,10 +35,10 @@
 	box-shadow: none;
 }
 
-.alp-btn:hover,
-.alp-play-btn:hover,
-.alp-section-badge:hover {
-	background: var(--interactive-hover);
+button.alp-btn:hover,
+button.alp-play-btn:hover,
+button.alp-section-badge:hover {
+	background: var(--alp-button-hover, var(--background-modifier-hover));
 }
 
 .alp-btn:disabled {
@@ -44,7 +47,7 @@
 }
 
 .alp-btn:disabled:hover {
-	background: var(--interactive-normal);
+	background: transparent;
 }
 
 /* Buttons that show a Lucide icon instead of text */
@@ -81,7 +84,7 @@
 	display: none;
 }
 
-.alp-collapse-btn {
+button.alp-collapse-btn {
 	flex-shrink: 0;
 	background: transparent;
 	border-color: transparent;
@@ -89,7 +92,7 @@
 }
 
 .alp-collapse-btn:hover {
-	color: var(--text-normal);
+	color: var(--text-muted);
 }
 
 /* During the silent gap between loop repeats the play button pulses */
@@ -108,21 +111,21 @@
 }
 
 .alp-loop-toggle.is-active {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-	border-color: var(--interactive-accent);
+	background: var(--alp-button-active);
+	color: var(--text-muted);
+	border-color: var(--background-modifier-border);
 }
 
 .alp-loop-toggle.is-active:hover {
-	background: var(--interactive-accent-hover);
+	background: var(--alp-button-active);
 }
 
 .alp-time-input,
 .alp-number-input,
 .alp-section-name {
 	font-size: 0.8em;
-	background: var(--background-primary);
-	color: var(--text-normal);
+	background: transparent;
+	color: var(--text-muted);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-s);
 	padding: 3px 5px;
@@ -240,9 +243,9 @@
 }
 
 .alp-section.is-selected .alp-section-badge {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-	border-color: var(--interactive-accent);
+	background: var(--alp-button-active);
+	color: var(--text-muted);
+	border-color: var(--background-modifier-border);
 }
 
 .alp-section-dash {
@@ -269,7 +272,7 @@
 
 .alp-section .alp-icon-btn:hover {
 	opacity: 1;
-	background: var(--interactive-hover);
+	background: var(--alp-button-hover, var(--background-modifier-hover));
 }
 
 .alp-section .alp-icon-btn:disabled {
@@ -295,7 +298,7 @@
 }
 
 .alp-section.is-primary .alp-section-badge {
-	box-shadow: 0 0 0 2px var(--background-secondary), 0 0 0 3px var(--interactive-accent);
+	box-shadow: 0 0 0 2px var(--background-secondary), 0 0 0 3px var(--background-modifier-border);
 }
 
 .alp-speed-row {

@@ -335,9 +335,7 @@ class AudioControls {
 	/** Re-reads this file's sections from settings after something else replaced them. */
 	static reloadAll(storageKey: string) {
 		for (const player of AudioControls.instances) {
-			if (!player.isConnected()) {
-				AudioControls.instances.delete(player);
-			} else if (player.storageKey === storageKey) {
+			if (player.isConnected() && player.storageKey === storageKey) {
 				player.reloadState();
 			}
 		}
@@ -383,6 +381,14 @@ class AudioControls {
 		return this.root.isConnected;
 	}
 
+	isPlaying(): boolean {
+		return this.inGap || (!this.audio.paused && !this.audio.ended);
+	}
+
+	reattach(after: HTMLAudioElement) {
+		after.insertAdjacentElement("afterend", this.root);
+	}
+
 	/** True when the player is drawn somewhere inside `el`. */
 	isInside(el: Element): boolean {
 		return el.contains(this.root);
@@ -411,6 +417,7 @@ class AudioControls {
 
 	destroy() {
 		AudioControls.instances.delete(this);
+		if (AudioControls.active === this) AudioControls.active = null;
 		this.stopTicking();
 		this.clearGapState();
 		this.audio.pause();
@@ -423,6 +430,30 @@ class AudioControls {
 		const root = this.root;
 		const settings = this.plugin.settings;
 		root.addClass("alp-controls");
+		root.tabIndex = 0;
+		root.addEventListener("focusin", () => {
+			AudioControls.active = this;
+		});
+		root.addEventListener("keydown", (e) => {
+			if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			const target = e.target;
+			if (target instanceof HTMLElement &&
+				(target.isContentEditable || target.closest("input:not(.alp-seek), textarea, select"))) return;
+
+			if (e.key === " ") {
+				if (!e.repeat) this.playBtn.click();
+			} else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+				const delta = e.key === "ArrowLeft" ? -2 : 2;
+				const time = this.clampToDuration(this.audio.currentTime + delta);
+				const once = this.state.sections[this.onceSection];
+				if (once && !this.contains(once, time)) this.onceSection = -1;
+				this.seekTo(time);
+			} else {
+				return;
+			}
+			e.preventDefault();
+			e.stopPropagation();
+		});
 		root.addEventListener("pointerdown", () => {
 			AudioControls.active = this;
 		});
@@ -708,7 +739,7 @@ class AudioControls {
 			const badge = row.createEl("button", {
 				cls: "alp-section-badge",
 				text: String(i + 1),
-				attr: { title: "Click: select and jump to its start. Shift+click: add to / remove from the loop." },
+				attr: { title: "Click: play from its start. Shift+click: add to / remove from the loop." },
 			});
 			const startInput = this.timeInput(row, section.start);
 			row.createSpan({ cls: "alp-section-dash", text: "–" });
@@ -740,9 +771,21 @@ class AudioControls {
 				this.persist();
 			});
 
-			badge.addEventListener("click", (e) => {
-				if (e.shiftKey || e.metaKey || e.ctrlKey) this.toggleInSelection(i);
-				else this.selectSection(i, true);
+			row.addEventListener("click", (e) => {
+				const target = e.target;
+				const control = target instanceof Element ? target.closest("input, button") : null;
+				if (control && control !== badge) return;
+
+				if (e.shiftKey || e.metaKey || e.ctrlKey) {
+					this.toggleInSelection(i);
+				} else {
+					this.selectSection(i, true);
+					if (section.start !== null) {
+						this.onceSection = !this.loopEnabled && isComplete(section) ? i : -1;
+						this.safePlay();
+					}
+				}
+				this.root.focus({ preventScroll: true });
 			});
 			startInput.addEventListener("change", () => {
 				const parsed = parseTimeInput(startInput.value);
@@ -1248,11 +1291,11 @@ class AudioControls {
 		const previous = this.lastTime;
 		this.lastTime = current;
 
-		if (!this.loopEnabled && this.onceSection >= 0 && this.root.isConnected) {
+		if (!this.loopEnabled && this.onceSection >= 0) {
 			this.checkOnce(previous, current);
 			return;
 		}
-		if (!this.loopEnabled || this.inGap || !this.root.isConnected) return;
+		if (!this.loopEnabled || this.inGap) return;
 		if (this.audio.paused && !this.audio.ended) return;
 		const loops = this.loopSections();
 		if (loops.length === 0) return;
@@ -1296,7 +1339,7 @@ class AudioControls {
 			this.setPlayUi(true);
 			this.gapTimer = window.setTimeout(() => {
 				this.gapTimer = null;
-				if (this.inGap && this.root.isConnected) this.safePlay();
+				if (this.inGap) this.safePlay();
 			}, pauseSeconds * 1000);
 		} else {
 			this.audio.currentTime = start;
@@ -1365,18 +1408,23 @@ export default class AudioLoopPlayerPlugin extends Plugin {
 			this.enhanceAudioIn(document.body);
 
 			const observer = new MutationObserver((mutations) => {
-				if (!this.settings.enhanceEmbeds) return;
 				for (const mutation of mutations) {
 					mutation.addedNodes.forEach((node) => {
 						if (!(node instanceof HTMLElement)) return;
 						this.enhanceAudioIn(node);
 					});
 				}
+				for (const player of AudioControls.instances) {
+					if (!player.isConnected() && !player.isPlaying()) player.destroy();
+				}
 			});
 			observer.observe(document.body, { childList: true, subtree: true });
 			this.register(() => observer.disconnect());
 		});
-		this.register(() => this.pitch.close());
+		this.register(() => {
+			for (const player of AudioControls.instances) player.destroy();
+			this.pitch.close();
+		});
 	}
 
 	/** Commands act on the most recently used player, so they can be bound to hotkeys. */
@@ -1394,6 +1442,15 @@ export default class AudioLoopPlayerPlugin extends Plugin {
 			});
 		};
 		withActivePlayer("play-pause", "Play / pause", (p) => p.togglePlay());
+		this.addCommand({
+			id: "pause-background-playback",
+			name: "Pause background playback",
+			checkCallback: (checking) => {
+				const playing = Array.from(AudioControls.instances).filter((p) => !p.isConnected() && p.isPlaying());
+				if (!checking) playing.forEach((p) => p.destroy());
+				return playing.length > 0;
+			},
+		});
 		withActivePlayer("set-loop-start", "Set loop start (A) at playhead", (p) => p.setLoopStart());
 		withActivePlayer("set-loop-end", "Set loop end (B) at playhead", (p) => p.setLoopEnd());
 		withActivePlayer("toggle-loop", "Toggle loop", (p) => p.toggleLoop());
@@ -1427,12 +1484,32 @@ export default class AudioLoopPlayerPlugin extends Plugin {
 			audio.controls = false;
 			audio.addClass("alp-hidden");
 
+			const storageKey = this.storageKeyFor(src);
+			const background = Array.from(AudioControls.instances).find(
+				(p) => p.storageKey === storageKey && !p.isConnected() && p.isPlaying()
+			);
+			if (background) {
+				background.reattach(audio);
+				this.flushPendingSelect(storageKey);
+				return;
+			}
+
 			const wrapper = createDiv({ cls: "alp-embed" });
 			audio.insertAdjacentElement("afterend", wrapper);
-			const player = new AudioControls(wrapper, audio, this, this.storageKeyFor(src));
+			// Obsidian owns the embed's audio element and can tear it down on navigation.
+			// Keep playback on a separate element owned by the plugin.
+			const playback = new Audio(src);
+			playback.preload = audio.preload;
+			playback.volume = audio.volume;
+			playback.muted = audio.muted;
+			playback.currentTime = audio.currentTime;
+			const wasPlaying = !audio.paused && !audio.ended;
+			audio.pause();
+			const player = new AudioControls(wrapper, playback, this, storageKey);
 			this.flushPendingSelect(player.storageKey);
 			const spec = this.embedSpecFor(audio, player.storageKey);
 			if (spec) player.applyEmbedSpec(spec);
+			if (wasPlaying) player.togglePlay();
 		});
 	}
 

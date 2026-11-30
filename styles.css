@@ -8,7 +8,11 @@
 	gap: 8px;
 	padding: 10px 12px;
 	background: var(--background-secondary);
-	color: var(--text-muted);
+	--alp-control-color: color-mix(in srgb, var(--background-secondary) 91%, var(--text-normal));
+	color: var(--alp-control-color);
+	--icon-color: var(--alp-control-color);
+	--icon-color-hover: var(--alp-control-color);
+	--icon-color-active: var(--alp-control-color);
 	--alp-button-hover: color-mix(in srgb, var(--text-muted) 8%, transparent);
 	--alp-button-active: color-mix(in srgb, var(--text-muted) 14%, transparent);
 	border-radius: var(--radius-m);
@@ -25,7 +29,7 @@
 .alp-play-btn,
 .alp-section-badge {
 	background: transparent;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-s);
 	padding: 4px 10px;
@@ -88,11 +92,11 @@
 	flex-shrink: 0;
 	background: transparent;
 	border-color: transparent;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 }
 
 .alp-collapse-btn:hover {
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 }
 
 /* During the silent gap between loop repeats the play button pulses */
@@ -112,7 +116,7 @@
 
 .alp-loop-toggle.is-active {
 	background: var(--alp-button-active);
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 	border-color: var(--background-modifier-border);
 }
 
@@ -125,7 +129,7 @@
 .alp-section-name {
 	font-size: 0.8em;
 	background: transparent;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-s);
 	padding: 3px 5px;
@@ -161,7 +165,7 @@
 .alp-pause-row {
 	gap: 6px;
 	font-size: 0.8em;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 }
 
 .alp-pause-label {
@@ -196,7 +200,7 @@
 	align-items: center;
 	justify-content: space-between;
 	font-size: 0.8em;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 }
 
 .alp-sections-title {
@@ -207,7 +211,7 @@
 
 .alp-sections-empty {
 	font-size: 0.8em;
-	color: var(--text-faint);
+	color: var(--alp-control-color);
 	padding: 2px 4px;
 }
 
@@ -244,13 +248,13 @@
 
 .alp-section.is-selected .alp-section-badge {
 	background: var(--alp-button-active);
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 	border-color: var(--background-modifier-border);
 }
 
 .alp-section-dash {
 	font-size: 0.8em;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 }
 
 .alp-section-name {
@@ -285,7 +289,7 @@
 
 .alp-time {
 	font-size: 0.8em;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 	white-space: nowrap;
 	min-width: 5.5em;
 	text-align: right;
@@ -307,7 +311,7 @@
 
 .alp-speed-icon {
 	font-size: 0.8em;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 	white-space: nowrap;
 }
 
@@ -492,14 +496,14 @@
 	transform: translateX(-50%);
 	font-size: 0.65em;
 	line-height: 1;
-	color: var(--text-muted);
+	color: var(--alp-control-color, var(--text-muted));
 	white-space: nowrap;
 	pointer-events: auto;
 	cursor: pointer;
 }
 
 .alp-tick-label:hover {
-	color: var(--text-normal);
+	color: var(--alp-control-color);
 }
 
 /* `loops` code block: a one-line status in place of the raw section list */
@@ -555,15 +559,21 @@
 
 .alp-pitch-label {
 	font-size: 0.85em;
-	color: var(--text-muted);
+	color: var(--alp-control-color);
 	white-space: nowrap;
 }
 
 .alp-pitch-label.is-shifted {
-	color: var(--text-accent);
+	color: var(--alp-control-color);
 	font-weight: 600;
 }
 
 .alp-hidden {
 	display: none;
+}
+
+.alp-controls :is(.alp-btn, .alp-play-btn, .alp-section-badge),
+.alp-controls :is(.alp-btn, .alp-play-btn, .alp-section-badge) svg,
+.alp-controls input::placeholder {
+	color: var(--alp-control-color);
 }

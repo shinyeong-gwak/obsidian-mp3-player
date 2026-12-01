@@ -264,6 +264,7 @@ function parseLoopsBlock(source: string): LoopsBlock {
 class AudioControls {
 	/** The player most recently created or interacted with; commands/hotkeys are routed here. */
 	static active: AudioControls | null = null;
+	private static playbackOwner: AudioControls | null = null;
 	/** Every player on screen, so sections loaded from a note can reach one that is already open. */
 	static instances = new Set<AudioControls>();
 
@@ -600,6 +601,7 @@ class AudioControls {
 			this.startTicking();
 		});
 		this.audio.addEventListener("pause", () => {
+			if (AudioControls.playbackOwner === this) AudioControls.playbackOwner = null;
 			this.stopTicking();
 			// A gap pause is part of looping; keep showing the "playing" state during it.
 			if (!this.inGap) this.setPlayUi(false);
@@ -931,7 +933,7 @@ class AudioControls {
 		this.audio.playbackRate = playbackRate;
 		this.audio.currentTime = currentTime;
 		this.lastTime = currentTime;
-		if (!paused) await this.audio.play();
+		if (!paused) this.safePlay();
 	}
 
 	private persist() {
@@ -1206,8 +1208,22 @@ class AudioControls {
 	}
 
 	private safePlay() {
+		for (const player of AudioControls.instances) {
+			if (player !== this) player.pauseForExclusivePlayback();
+		}
+		AudioControls.playbackOwner = this;
 		const result = this.audio.play();
-		if (result) result.catch(() => {});
+		if (result) {
+			result.catch(() => {
+				if (AudioControls.playbackOwner === this) AudioControls.playbackOwner = null;
+			});
+		}
+	}
+
+	private pauseForExclusivePlayback() {
+		this.cancelGap(false);
+		this.audio.pause();
+		if (AudioControls.playbackOwner === this) AudioControls.playbackOwner = null;
 	}
 
 	private setPlayUi(playing: boolean) {
